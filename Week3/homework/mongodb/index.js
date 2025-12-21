@@ -27,7 +27,7 @@ async function createEpisodeExercise(client) {
     const result = await collection.insertOne(newEpisode);
 
   console.log(
-    `Created season 9 episode 13 and the document got the id ${"TODO: fill in variable here"}`
+      `Created season 9 episode 13 and the document got the id ${result.insertedId}`
   );
 }
 
@@ -48,7 +48,7 @@ async function findEpisodesExercises(client) {
     const winterSunTitle = s02e02.title;
 
   console.log(
-    `The title of episode 2 in season 2 is ${"TODO: fill in variable here"}`
+      `The title of episode 2 in season 2 is ${winterSunTitle}`
   );
 
   // Find the season and episode number of the episode called "BLACK RIVER" [Should be: S02E06]
@@ -60,7 +60,7 @@ async function findEpisodesExercises(client) {
     const blackRiverCode = blackRiver?.episode;
 
   console.log(
-    `The season and episode number of the "BLACK RIVER" episode is ${"TODO: fill in variable here"}`
+      `The season and episode number of the "BLACK RIVER" episode is ${blackRiverCode}`
   );
 
   // Find all of the episode titles where Bob Ross painted a CLIFF [Should be: NIGHT LIGHT, EVENING SEASCAPE, SURF'S UP, CLIFFSIDE, BY THE SEA, DEEP WILDERNESS HOME, CRIMSON TIDE, GRACEFUL WATERFALL]
@@ -70,7 +70,7 @@ async function findEpisodesExercises(client) {
     const cliffTitles = cliffEpisodes.map((doc) => doc.title).join(", ");
 
   console.log(
-    `The episodes that Bob Ross painted a CLIFF are ${"TODO: fill in variable here"}`
+      `The episodes that Bob Ross painted a CLIFF are ${cliffTitles}`
   );
 
   // Find all of the episode titles where Bob Ross painted a CLIFF and a LIGHTHOUSE [Should be: NIGHT LIGHT]
@@ -85,7 +85,7 @@ async function findEpisodesExercises(client) {
         .join(", ");
 
   console.log(
-    `The episodes that Bob Ross painted a CLIFF and a LIGHTHOUSE are ${"TODO: fill in variable here"}`
+      `The episodes that Bob Ross painted a CLIFF and a LIGHTHOUSE are ${cliffLighthouseTitles}`
   );
 }
 
@@ -97,7 +97,7 @@ async function updateEpisodeExercises(client) {
    * Note: do NOT change the data.json file
    */
   const collection = client
-      .db("databaseWeek3")
+      .db("databaseweek3")
       .collection("bob_ross_episodes");
 
   // Episode 13 in season 30 should be called BLUE RIDGE FALLS, yet it is called BLUE RIDGE FALLERS now. Fix that
@@ -107,7 +107,7 @@ async function updateEpisodeExercises(client) {
     );
 
   console.log(
-    `Ran a command to update episode 13 in season 30 and it updated ${"TODO: fill in variable here"} episodes`
+      `Ran a command to update episode 13 in season 30 and it updated ${titleResult.modifiedCount} episodes`
   );
 
   // Unfortunately we made a mistake in the arrays and the element type called 'BUSHES' should actually be 'BUSH' as sometimes only one bush was painted.
@@ -115,11 +115,12 @@ async function updateEpisodeExercises(client) {
   // It should update 120 episodes!
     const bushesResult = await collection.updateMany(
         { elements: "BUSHES" },
-        { $set: { "elements.$": "BUSH" } } // change the matched element in the array
+        { $set: { "elements.$[elem]": "BUSH" } }, // change the matched element in the array
+        { arrayFilters: [{ elem: "BUSHES" }] }
     );
 
   console.log(
-    `Ran a command to update all the BUSHES to BUSH and it updated ${"TODO: fill in variable here"} episodes`
+      `Ran a command to update all the BUSHES to BUSH and it updated ${bushesResult.modifiedCount} episodes`
   );
 }
 
@@ -129,13 +130,13 @@ async function deleteEpisodeExercise(client) {
    * This is episode 14 in season 31. Please remove it and verify that it has been removed!
    */
   const collection = client
-      .db("databaseWeek3")
+      .db("databaseweek3")
       .collection("bob_ross_episodes");
 
     const deleteResult = await collection.deleteOne({ episode: "S31E14" });
 
   console.log(
-    `Ran a command to delete episode and it deleted ${"TODO: fill in variable here"} episodes`
+      `Ran a command to delete episode and it deleted ${deleteResult.deletedCount} episodes`
   );
 }
 
