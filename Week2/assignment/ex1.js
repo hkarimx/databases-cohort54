@@ -1,28 +1,29 @@
-import pool from "./db.js";
+import { createClient } from "./db.js";
 
 async function run() {
+    const client = createClient();
+
     try {
+        await client.connect();
 
-        await pool.query("DROP TABLE IF EXISTS authors CASCADE;");
-        await pool.query(`
-      CREATE TABLE authors (
-        author_id     SERIAL PRIMARY KEY,
-        full_name     VARCHAR(120) NOT NULL,
-        university    VARCHAR(120),
-        date_of_birth DATE,
-        h_index       INTEGER,
-        gender        VARCHAR(10)
-      );
-    `);
+        await client.query("DROP TABLE IF EXISTS authors CASCADE;");
+        await client.query(`
+            CREATE TABLE authors (
+                author_id     SERIAL PRIMARY KEY,
+                full_name     VARCHAR(120) NOT NULL,
+                university    VARCHAR(120),
+                date_of_birth DATE NOT NULL,
+                h_index       INTEGER,
+                gender        CHAR(1) NOT NULL CHECK (gender IN ('M', 'F'))
+            );
+        `);
 
+        await client.query(`
+            ALTER TABLE authors
+                ADD COLUMN mentor INTEGER;
+        `);
 
-        await pool.query(`
-      ALTER TABLE authors
-      ADD COLUMN mentor INTEGER;
-    `);
-
-
-        await pool.query(`
+        await client.query(`
       ALTER TABLE authors
       ADD CONSTRAINT fk_authors_mentor
       FOREIGN KEY (mentor)
@@ -34,7 +35,7 @@ async function run() {
     } catch (err) {
         console.error("Error in ex1-keys:", err.message);
     } finally {
-        await pool.end();
+        await client.end();
         console.log("Connection closed");
     }
 }
