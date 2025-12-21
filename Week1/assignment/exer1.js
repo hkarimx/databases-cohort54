@@ -25,7 +25,7 @@ async function withClient(database, handler) {
 
 async function setupMeetup() {
     try {
-        // 1) Drop & recreate database meetup
+
         await withClient("postgres", async (client) => {
             console.log("Recreating database meetup...");
 
@@ -37,11 +37,18 @@ async function setupMeetup() {
         await withClient("meetup", async (db) => {
             console.log("Creating tables...");
 
+            await db.query(`DROP TABLE IF EXISTS Meeting;`);
+            await db.query(`DROP TABLE IF EXISTS Room;`);
+            await db.query(`DROP TABLE IF EXISTS Invitee;`);
+
             await db.query(`
         CREATE TABLE Invitee (
           invitee_no   SERIAL PRIMARY KEY,
           invitee_name VARCHAR(80) NOT NULL,
-          invited_by   VARCHAR(80) NOT NULL
+          invited_by   INTEGER NULL,
+          CONSTRAINT fk_invited_by
+            FOREIGN KEY (invited_by)
+            REFERENCES Invitee(invitee_no)
         );
       `);
 
@@ -59,27 +66,53 @@ async function setupMeetup() {
           meeting_title VARCHAR(120) NOT NULL,
           starting_time TIMESTAMP    NOT NULL,
           ending_time   TIMESTAMP    NOT NULL,
-          room_no       INTEGER      REFERENCES Room(room_no)
+          room_no       INTEGER      NOT NULL,
+          CONSTRAINT fk_meeting_room
+            FOREIGN KEY (room_no)
+            REFERENCES Room(room_no)
         );
       `);
 
             console.log("Inserting sample data into Invitee...");
-            await db.query(`
-        INSERT INTO Invitee (invitee_name, invited_by) VALUES
-          ('Karim',  'Majd'),
-          ('Rim',    'Karim'),
-          ('Alaa',   'Karim'),
-          ('Ivan',   'Majd'),
-          ('Dima',   'Ivan');
-      `);
+
+
+            const { rows: majdRows } = await db.query(
+                `INSERT INTO Invitee (invitee_name, invited_by)
+         VALUES ($1, NULL)
+         RETURNING invitee_no;`,
+                ["Majd"]
+            );
+            const majdId = majdRows[0].invitee_no;
+
+            const { rows: karimRows } = await db.query(
+                `INSERT INTO Invitee (invitee_name, invited_by)
+         VALUES ($1, $2)
+         RETURNING invitee_no;`,
+                ["Karim", majdId]
+            );
+            const karimId = karimRows[0].invitee_no;
+
+            const { rows: ivanRows } = await db.query(
+                `INSERT INTO Invitee (invitee_name, invited_by)
+         VALUES ($1, $2)
+         RETURNING invitee_no;`,
+                ["Ivan", majdId]
+            );
+            const ivanId = ivanRows[0].invitee_no;
+
+            await db.query(
+                `INSERT INTO Invitee (invitee_name, invited_by)
+         VALUES ($1, $2), ($3, $4), ($5, $6);`,
+                ["Rim", karimId, "Alaa", karimId, "Dima", ivanId]
+            );
 
             console.log("Inserting sample data into Room...");
             await db.query(`
         INSERT INTO Room (room_name, floor_number) VALUES
           ('Alfa Room',   1),
           ('Atlas Room',  1),
-          ('Nova Room', 2),
-          ('Fox Room', 2),
+          ('Nova Room',   2),
+          ('Fox Room',    2),
           ('Sky Room',    3);
       `);
 
@@ -100,7 +133,4 @@ async function setupMeetup() {
     }
 }
 
-setupMeetup().catch((err) => {
-    console.error("Unexpected error:", err);
-});
-
+setupMeetup().catch((err) => console.error("Unexpected error:", err));
